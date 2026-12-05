@@ -12,13 +12,18 @@ command -v update-grub >/dev/null || fail 'Команда update-grub не на�
 command -v findmnt >/dev/null || fail 'Не найдена команда findmnt.'
 command -v blkid >/dev/null || fail 'Не найдена команда blkid.'
 [[ -f /etc/default/grub && -f /etc/grub.d/40_custom ]] || fail 'Не найдены стандартные файлы GRUB.'
-[[ -e /boot/vmlinuz && -e /boot/initrd.img ]] || fail 'Не найдены /boot/vmlinuz и /boot/initrd.img.'
+
+boot_target=$(findmnt -n -o TARGET -T /boot) || fail 'Не удалось определить раздел /boot.'
+if [[ "$boot_target" == /boot ]]; then
+    [[ -e /vmlinuz && -e /initrd.img ]] || fail 'Отдельный /boot найден, но ссылки /vmlinuz и /initrd.img отсутствуют.'
+else
+    [[ -e /boot/vmlinuz && -e /boot/initrd.img ]] || fail 'Не найдены /boot/vmlinuz и /boot/initrd.img.'
+fi
 
 root_source=$(findmnt -n -o SOURCE /) || fail 'Не удалось определить корневой раздел.'
 root_uuid=$(blkid -s UUID -o value "$root_source" 2>/dev/null || true)
 [[ -n "$root_uuid" ]] || fail 'Не удалось определить UUID корневого раздела.'
 
-boot_target=$(findmnt -n -o TARGET -T /boot) || fail 'Не удалось определить раздел /boot.'
 if [[ "$boot_target" == /boot ]]; then
     boot_source=$(findmnt -n -o SOURCE /boot)
     boot_uuid=$(blkid -s UUID -o value "$boot_source" 2>/dev/null || true)
@@ -149,6 +154,7 @@ if command -v grub-script-check >/dev/null; then
     grub-script-check /boot/grub/grub.cfg
 fi
 
+printf '\nРезервная копия: %s\n' "$backup_dir"
 printf '\n--- Сформированные пункты меню ---\n'
 grep -E '^(menuentry|submenu) ' /boot/grub/grub.cfg || true
 entry_count=$(grep -Ec '^(menuentry|submenu) ' /boot/grub/grub.cfg || true)
@@ -156,5 +162,4 @@ if [[ "$entry_count" -ne 2 ]]; then
     printf '\nОжидалось ровно два пункта, получено: %s. Не перезагружайтесь; для отката используйте резервную копию ниже.\n' "$entry_count" >&2
     exit 1
 fi
-printf '\nРезервная копия: %s\n' "$backup_dir"
 printf 'Для отката: sudo ./restore.sh %q\n' "$backup_dir"
