@@ -11,7 +11,7 @@ Windows is the default selection after five seconds. The menu uses a minimal dar
 
 `install.sh` detects the root filesystem, `/boot`, and the mounted EFI System Partition. It checks that Windows Boot Manager is present, saves the current GRUB files under `/root/ubuntu-windows-grub-backup-*`, then:
 
-- writes two GRUB entries using the current `/boot/vmlinuz` and `/boot/initrd.img` symlinks;
+- writes two GRUB entries using the current kernel and initrd symlinks;
 - makes Windows the default menu selection with a five-second timeout;
 - disables other `/etc/grub.d` menu generators so the visible menu contains only those two entries;
 - installs a text-only centered GRUB theme and runs `update-grub`.
